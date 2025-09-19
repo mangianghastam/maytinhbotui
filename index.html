@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced Calculator</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(270deg, #ff9966, #ff5e62, #667eea, #764ba2);
+      background-size: 800% 800%;
+      animation: gradientBG 15s ease infinite;
+    }
+    @keyframes gradientBG {
+      0% {background-position: 0% 50%;}
+      50% {background-position: 100% 50%;}y
+      100% {background-position: 0% 50%;}
+    }
+
+    .calculator {
+      margin-top: 50px;
+      width: 380px;
+      background-color: #1c1c1c;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+    }
+
+    .display {
+      background: black;
+      color: #0f0;
+      padding: 40px;
+      font-size: 1.5rem;
+      text-align: right;
+      word-wrap: break-word;
+      min-height: 60px;
+      margin-bottom: 10px;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background-color: #1c1c1c;
+    }
+
+    button {
+      padding: 10px;
+      font-size: 1.2rem;
+      border: 1px solid #ddd;
+      background: #fafafa;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin: 8px;
+      border-radius: 15px;
+    }
+
+    button:hover {
+      background: #eee;
+    }
+
+    .advanced {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      background-color: #1c1c1c;
+    }
+
+    .toggle {
+      grid-column: span 4;
+      background: #007bff;
+      color: #fff;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="calculator">
+    <div id="display" class="display"></div>
+    <div class="buttons">
+      <button onclick="clearDisplay()"
+        style="grid-column: span 3; background-color: red; color: white; font-weight: bold;">C</button>
+      <button onclick="backspace()"
+        style="grid-row: span 1; background-color: blueviolet; color: white;font-weight: bold;">⌫</button>
+      <button onclick="appendNumber('7')" style="background-color: gray; color: white;font-weight: bold;">7</button>
+      <button onclick="appendNumber('8')" style="background-color: gray; color: white;font-weight: bold;">8</button>
+      <button onclick="appendNumber('9')" style="background-color: gray; color: white;font-weight: bold;">9</button>
+      <button onclick="appendOperator('+')" style="background-color: orange; color: white;font-weight: bold;">+</button>
+      <button onclick="appendNumber('4')" style="background-color: gray; color: white;font-weight: bold;">4</button>
+      <button onclick="appendNumber('5')" style="background-color: gray; color: white;font-weight: bold;">5</button>
+      <button onclick="appendNumber('6')" style="background-color: gray; color: white;font-weight: bold;">6</button>
+      <button onclick="appendOperator('-')" style="background-color: orange; color: white;font-weight: bold;">−</button>
+      <button onclick="appendNumber('1')" style="background-color: gray; color: white;font-weight: bold;">1</button>
+      <button onclick="appendNumber('2')" style="background-color: gray; color: white;font-weight: bold;">2</button>
+      <button onclick="appendNumber('3')" style="background-color: gray; color: white;font-weight: bold;">3</button>
+      <button onclick="appendOperator('*')" style="background-color: orange; color: white;font-weight: bold;">×</button>
+      <button onclick="appendNumber('0')"
+        style="grid-column: span 3; background-color: gray; color: white;font-weight: bold;">0</button>
+      <button onclick="appendOperator('/')" style="background-color: orange; color: white;font-weight: bold;">÷</button>
+      <button onclick="appendDot()" style="background-color: chocolate; color: white;font-weight: bold;">.</button>
+      <button onclick="appendmo()" style="background-color: chocolate; color: white;font-weight: bold;">(</button>
+      <button onclick="appenddong()" style="background-color: chocolate; color: white;font-weight: bold;">)</button>
+      <button onclick="appendPhantram('%')"
+        style="background-color: chocolate; color: white;font-weight: bold;">%</button>
+      <button onclick="calculate()"
+        style="grid-column: span 4; color: white; background-color: #0f0;font-weight: bold;">=</button>
+      <button class="toggle" onclick="toggleAdvanced()">Nâng cao</button>
+    </div>
+    <div id="advanced" class="advanced">
+      <p style="grid-column: span 4; margin: 0 30px; color: wheat;">Lưu ý: khi dùng căn bậc 2, sin, cos, tan phải đóng mở ngoặc số</p>
+      <button onclick="appendFunction('sqrt(')"
+        style="background-color: orange; color: white;font-weight: bold;">√</button>
+      <button onclick="appendOperator('^')" style="background-color: orange; color: white;font-weight: bold;">^</button>
+      <button onclick="appendFunction('sin(')"
+        style="background-color: orange; color: white;font-weight: bold;">sin</button>
+      <button onclick="appendFunction('cos(')"
+        style="background-color: orange; color: white;font-weight: bold;">cos</button>
+      <button onclick="appendFunction('tan(')"
+        style="background-color: orange; color: white;font-weight: bold;">tan</button>
+      <button onclick="appendPi()" style="background-color: orange; color: white;">π</button>
+    </div>
+  </div>
+
+  <script>
+    let display = document.getElementById("display");
+    let currentInput = "";
+    let justCalculated = false;
+
+    function updateDisplay() {
+      display.innerText = currentInput;
+    }
+
+    function clearDisplay() {
+      currentInput = "";
+      updateDisplay();
+    }
+
+    function backspace() {
+      currentInput = currentInput.slice(0, -1);
+      updateDisplay();
+    }
+
+    function appendNumber(num) {
+      if (justCalculated) {
+        currentInput = "";
+        justCalculated = false;
+      }
+      currentInput += num;
+      updateDisplay();
+    }
+
+    function appendOperator(op) {
+      if (justCalculated) justCalculated = false;
+      currentInput += op;
+      updateDisplay();
+    }
+
+    function appendDot() {
+      if (justCalculated) {
+        currentInput = "0";
+        justCalculated = false;
+      }
+      currentInput += ".";
+      updateDisplay();
+    }
+
+    function appendFunction(func) {
+      if (justCalculated) justCalculated = false;
+      currentInput += func;
+      updateDisplay();
+    }
+
+    function appendPi() {
+      if (justCalculated) justCalculated = false;
+      currentInput += "π";
+      updateDisplay();
+    }
+
+    function appendPhantram() {
+      if (justCalculated) justCalculated = false;
+      currentInput += "%";
+      updateDisplay();
+    }
+
+    function appendmo() {
+      if (justCalculated) justCalculated = false;
+      currentInput += "(";
+      updateDisplay();
+    }
+
+    function appenddong() {
+      if (justCalculated) justCalculated = false;
+      currentInput += ")";
+      updateDisplay();
+    }
+
+    function calculate() {
+      try {
+        let expression = currentInput
+          // thay π
+          .replace(/π/g, "Math.PI")
+          // sqrt, sin, cos, tan
+          .replace(/\bsqrt\(/g, "Math.sqrt(")
+          .replace(/\bsin\(/g, "Math.sin(")
+          .replace(/\bcos\(/g, "Math.cos(")
+          .replace(/\btan\(/g, "Math.tan(")
+          // lũy thừa: ^ → **
+          .replace(/\^/g, "**")
+          // phần trăm: 50% → (50/100)
+          .replace(/(\d+(\.\d+)?)%/g, "($1/100)");
+
+        let result = Function('"use strict";return (' + expression + ")")();
+        currentInput = result.toString();
+        updateDisplay();
+        justCalculated = true;
+      } catch (e) {
+        currentInput = "Error";
+        updateDisplay();
+        justCalculated = true;
+      }
+    }
+
+    function toggleAdvanced() {
+      let adv = document.getElementById("advanced");
+      adv.style.display = adv.style.display === "grid" ? "none" : "grid";
+    }
+  </script>
+</body>
+
+</html>

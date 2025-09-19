@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Máy tính bỏ túi — Bâdrudi Studio</title>
+  <style>
+    :root{
+      --bg:#0f172a; --panel:#0b1220; --accent:#60a5fa; --muted:#94a3b8; --glass: rgba(255,255,255,0.04);
+      --radius:14px; --btn-size:64px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;
+      background:linear-gradient(180deg,#031124 0%, #071430 60%); color:#e6eef8; display:flex; align-items:center; justify-content:center; padding:28px;
+    }
+    .card{
+      width:min(720px,96vw); background:linear-gradient(180deg,var(--panel), #061225); border-radius:18px; padding:18px; box-shadow:0 10px 30px rgba(2,6,23,.6);
+      display:grid; grid-template-columns:1fr 320px; gap:18px; align-items:start;
+    }
+    @media (max-width:880px){ .card{ grid-template-columns:1fr; } }
+
+    .calc{ background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; padding:12px; min-height:420px; display:flex; flex-direction:column; gap:12px; }
+    .display{ background:var(--glass); padding:14px; border-radius:10px; min-height:96px; display:flex; flex-direction:column; justify-content:center; }
+    .display .history{ color:var(--muted); font-size:14px; min-height:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .display .value{ font-size:32px; font-weight:600; letter-spacing:0.6px; text-align:right; }
+
+    .row{ display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; }
+    .btn{ height:var(--btn-size); border-radius:10px; border:0; font-size:18px; background:transparent; color:inherit; cursor:pointer; box-shadow:inset 0 -2px 0 rgba(0,0,0,0.25); transition:transform .06s ease, box-shadow .06s; display:flex; align-items:center; justify-content:center; user-select:none; }
+    .btn:active{ transform:translateY(2px); }
+    .btn.primary{ background:linear-gradient(180deg,var(--accent), #3b82f6); color:#06203a; font-weight:600; }
+    .btn.gray{ background:rgba(255,255,255,0.03); color:var(--muted); }
+    .btn.wide{ grid-column:span 2; }
+
+    .side{ padding:12px; border-radius:12px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); min-height:420px; display:flex; flex-direction:column; gap:12px; }
+    .section-title{ font-size:13px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; }
+    .history-list{ overflow:auto; max-height:260px; padding:6px; display:flex; flex-direction:column; gap:8px; }
+    .history-item{ background:rgba(0,0,0,0.2); padding:8px; border-radius:8px; font-size:14px; }
+    .toggle{ display:flex; gap:8px; align-items:center; }
+    .small{ font-size:13px; color:var(--muted) }
+    footer{ font-size:12px; color:var(--muted); margin-top:auto; text-align:center }
+
+    .btn:focus{ outline:2px solid rgba(96,165,250,.18); }
+  </style>
+</head>
+<body>
+  <div class="card" role="application" aria-label="Máy tính bỏ túi">
+    <section class="calc" aria-hidden="false">
+      <div class="display" aria-live="polite">
+        <div class="history" id="calc-history">&nbsp;</div>
+        <div class="value" id="calc-display">0</div>
+      </div>
+
+      <div style="display:flex; gap:10px">
+        <button class="btn gray" data-action="mc" title="Memory Clear">MC</button>
+        <button class="btn gray" data-action="m+" title="Memory Add">M+</button>
+        <button class="btn gray" data-action="m-" title="Memory Subtract">M-</button>
+        <button class="btn gray" data-action="mr" title="Memory Recall">MR</button>
+      </div>
+
+      <div class="row" id="buttons">
+        <button class="btn gray" data-value="(">(</button>
+        <button class="btn gray" data-value=")">)</button>
+        <button class="btn gray" data-action="back">⌫</button>
+        <button class="btn gray" data-action="clear">C</button>
+
+        <button class="btn gray" data-value="7">7</button>
+        <button class="btn gray" data-value="8">8</button>
+        <button class="btn gray" data-value="9">9</button>
+        <button class="btn" data-value="/">÷</button>
+
+        <button class="btn gray" data-value="4">4</button>
+        <button class="btn gray" data-value="5">5</button>
+        <button class="btn gray" data-value="6">6</button>
+        <button class="btn" data-value="*">×</button>
+
+        <button class="btn gray" data-value="1">1</button>
+        <button class="btn gray" data-value="2">2</button>
+        <button class="btn gray" data-value="3">3</button>
+        <button class="btn" data-value="-">−</button>
+
+        <button class="btn gray" data-value="0">0</button>
+        <button class="btn gray" data-value=".">.</button>
+        <button class="btn gray" data-action="percent">%</button>
+        <button class="btn primary" data-value="+">+</button>
+
+        <button class="btn wide primary" data-action="equals">=</button>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:space-between; align-items:center">
+        <div class="small">Phím tắt: Enter =, Esc C, Backspace ⌫, 0-9, ( )</div>
+        <div class="small">Chế độ: <strong id="mode-label">Cơ bản</strong></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div>
+        <div class="section-title">Tùy chọn
+          <div class="toggle">
+            <label class="small">Nâng cao</label>
+            <input type="checkbox" id="toggle-adv" />
+          </div>
+        </div>
+        <div class="small">Bật chức năng khoa học (√, ^, sin, cos, tan) và lịch sử</div>
+      </div>
+
+      <div id="adv-panel" style="display:none">
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap">
+          <button class="btn gray" data-value="Math.sqrt(" title="sqrt">√</button>
+          <button class="btn gray" data-value="**" title="power">^</button>
+          <button class="btn gray" data-value="Math.sin(" title="sin">sin</button>
+          <button class="btn gray" data-value="Math.cos(" title="cos">cos</button>
+          <button class="btn gray" data-value="Math.tan(" title="tan">tan</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Lịch sử tính toán</div>
+        <div class="history-list" id="history-list"></div>
+      </div>
+
+      <div>
+        <div class="section-title">Bộ nhớ</div>
+        <div class="small">Giá trị trong bộ nhớ: <strong id="mem-value">0</strong></div>
+      </div>
+
+      <footer>Thiết kế cho Giang — Thẳng, thực tế, và có chút thơ.</footer>
+    </aside>
+  </div>
+
+  <script>
+    (function(){
+      const displayEl = document.getElementById('calc-display');
+      const historyEl = document.getElementById('calc-history');
+      const buttons = document.getElementById('buttons');
+      const historyList = document.getElementById('history-list');
+      const memValueEl = document.getElementById('mem-value');
+      const advPanel = document.getElementById('adv-panel');
+      const toggleAdv = document.getElementById('toggle-adv');
+      const modeLabel = document.getElementById('mode-label');
+
+      let expr = '';
+      let mem = 0;
+      let history = [];
+      let justEvaluated = false; // cờ để biết vừa tính xong
+
+      function render(){
+        displayEl.textContent = expr || '0';
+        historyEl.textContent = history.slice(-1)[0] || '';
+        memValueEl.textContent = String(mem);
+      }
+
+      function pushHistory(input, result){
+        const item = {input, result, time: new Date().toLocaleString()};
+        history.push(input + ' = ' + result);
+        const div = document.createElement('div');
+        div.className='history-item';
+        div.textContent = item.time + ' — ' + item.input + ' = ' + item.result;
+        historyList.prepend(div);
+      }
+
+      function safeEval(code){
+        const allowed = /^[0-9+\-*/().%\s\*\*A-Za-z,_]+$/;
+        if(!allowed.test(code)) throw new Error('Ký tự không hợp lệ');
+        code = code.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+        code = code.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+        const fn = new Function('Math','return ('+code+')');
+        const result = fn(Math);
+        if(typeof result === 'number' && !isFinite(result)) throw new Error('Kết quả không hữu hạn');
+        return result;
+      }
+
+      function handleButton(value, action){
+        if(action === 'clear'){ expr=''; render(); return; }
+        if(action === 'back'){ expr = expr.slice(0,-1); render(); return; }
+        if(action === 'equals'){
+          try{
+            const res = safeEval(expr || '0');
+            pushHistory(expr || '0', res);
+            expr = String(res);
+            justEvaluated = true; // đánh dấu vừa tính
+            render();
+          }catch(e){ expr = 'ERR'; render(); setTimeout(()=>{expr=''; render();},900); }
+          return;
+        }
+        if(action === 'percent'){ expr += '%'; render(); return; }
+
+        if(action === 'mc'){ mem = 0; render(); return; }
+        if(action === 'mr'){ if(justEvaluated){expr=''; justEvaluated=false;} expr += String(mem); render(); return; }
+        if(action === 'm+'){
+          try{ mem = Number(mem) + Number(safeEval(expr||'0')); render(); }catch(e){}
+          return;
+        }
+        if(action === 'm-'){
+          try{ mem = Number(mem) - Number(safeEval(expr||'0')); render(); }catch(e){}
+          return;
+        }
+
+        // nếu vừa tính xong và người dùng nhập số mới => reset expr
+        if(justEvaluated && value && /[0-9.]/.test(value)){
+          expr = '';
+          justEvaluated = false;
+        } else if(justEvaluated && value && /[+\-*/]/.test(value)){
+          // nếu nhập toán tử thì giữ kết quả để tiếp tục tính
+          justEvaluated = false;
+        }
+
+        expr += value || '';
+        render();
+      }
+
+      buttons.addEventListener('click', function(e){
+        const btn = e.target.closest('button'); if(!btn) return;
+        const v = btn.getAttribute('data-value');
+        const a = btn.getAttribute('data-action');
+        handleButton(v,a);
+      });
+
+      window.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter') { e.preventDefault(); handleButton(null,'equals'); return; }
+        if(e.key === 'Escape') { handleButton(null,'clear'); return; }
+        if(e.key === 'Backspace') { handleButton(null,'back'); return; }
+        const allowedKeys = '0123456789+-*/().%';
+        if(allowedKeys.includes(e.key)){
+          handleButton(e.key, null);
+        }
+      });
+
+      toggleAdv.addEventListener('change', ()=>{
+        const on = toggleAdv.checked;
+        advPanel.style.display = on ? 'block' : 'none';
+        modeLabel.textContent = on ? 'Nâng cao' : 'Cơ bản';
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
